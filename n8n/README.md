@@ -1,6 +1,6 @@
 # n8n-Workflows
 
-Die Pipeline besteht aus zwei Workflows in n8n Cloud. Beide liegen hier als bereinigter JSON-Export: [`destatis_highered_data_pipeline.json`](destatis_highered_data_pipeline.json) und [`destatis_highered_fehlermeldung.json`](destatis_highered_fehlermeldung.json). Node-Namen folgen PascalCase ohne Leerzeichen und Umlaute.
+Die Pipeline besteht aus zwei Workflows in n8n Cloud, dazu kommt ein kleiner Keep-alive (Abschnitt 3). Die beiden Hauptworkflows liegen hier als bereinigter JSON-Export: [`destatis_highered_data_pipeline.json`](destatis_highered_data_pipeline.json) und [`destatis_highered_fehlermeldung.json`](destatis_highered_fehlermeldung.json). Node-Namen folgen PascalCase ohne Leerzeichen und Umlaute.
 
 ## 1. `destatis-highered-data-pipeline` (Hauptworkflow)
 
@@ -20,6 +20,16 @@ Die Pipeline besteht aus zwei Workflows in n8n Cloud. Beide liegen hier als bere
 ## 2. `destatis-highered-fehlermeldung` (Fehler-Workflow)
 
 `BeiFehler` (Error Trigger) → `SendeFehlerMail` (Gmail): Mail mit Fehlermeldung, letztem Node, Zeitpunkt und Link zur Ausführung. Er ist im Hauptworkflow unter *Settings → Error Workflow* eingetragen.
+
+## 3. `supabase-keepalive-destatis` (Keep-alive)
+
+Supabase pausiert Projekte im Free-Tarif nach 7 Tagen ohne Aktivität. Dann würde der monatliche Lauf scheitern. Dieser Workflow hält das Projekt wach.
+
+`Alle 3 Tage 09:00` (Schedule Trigger, Europe/Berlin) → `Supabase anpingen` (Postgres, Credential `Supabase Destatis`): `select now() as keepalive, 'destatis-highered' as projekt;`
+
+* Schreibt nichts, liest keine Tabellen.
+* Fehler gehen an `destatis-highered-fehlermeldung`.
+* Seit 19. Dezember 2026 aktiv. Kein JSON-Export hier, der Workflow ist in zwei Minuten nachgebaut.
 
 ## Benötigte Credentials in n8n
 
